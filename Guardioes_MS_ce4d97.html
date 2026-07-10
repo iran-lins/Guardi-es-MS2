@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Guardiões MS - Rede de Escolas Sustentáveis</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    /* ESTILOS COMPLETOS (mesmos da versão anterior) */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5fbf5; color: #1e3a2f; padding: 0 20px 40px 20px; }
+    .container { max-width: 1200px; margin: 0 auto; position: relative; }
+    .btn-editar { position: fixed; top: 20px; right: 20px; background: #2e7d32; color: white; border: none; border-radius: 40px; padding: 8px 16px; cursor: pointer; z-index: 1000; font-weight: bold; }
+    .btn-editar.ativo { background: #ff9800; }
+    .header { text-align: center; padding: 20px; background: #e8f5e9; border-radius: 0 0 30px 30px; margin-bottom: 30px; }
+    h1 { color: #2e7d32; font-size: 2.2rem; }
+    .subtitulo { color: #4a6741; font-style: italic; }
+    .escola-sede { background: #2e7d32; color: white; display: inline-block; padding: 8px 20px; border-radius: 50px; font-size: 1rem; margin: 10px 0; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+    .carousel-container { position: relative; max-width: 100%; margin: 20px auto; border-radius: 28px; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+    .carousel-slides { display: flex; transition: transform 0.5s ease; }
+    .carousel-slide { min-width: 100%; position: relative; }
+    .carousel-slide img { width: 100%; height: 400px; object-fit: cover; }
+    .carousel-caption { position: absolute; bottom: 20px; left: 0; right: 0; background: rgba(0,0,0,0.6); color: white; text-align: center; padding: 8px; }
+    .carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.5); color: white; border: none; font-size: 2rem; cursor: pointer; padding: 0 12px; border-radius: 50%; z-index: 10; }
+    .carousel-btn.prev { left: 10px; }
+    .carousel-btn.next { right: 10px; }
+    .indicators { text-align: center; margin-top: 10px; }
+    .indicator { display: inline-block; width: 12px; height: 12px; background: #ccc; border-radius: 50%; margin: 0 5px; cursor: pointer; }
+    .indicator.active { background: #2e7d32; }
+    .impact-cards { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; margin: 40px 0; }
+    .card-impact { background: white; border-radius: 30px; padding: 20px; text-align: center; flex: 1 1 200px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); transition: transform 0.2s; }
+    .card-impact:hover { transform: translateY(-5px); }
+    .card-impact .numero { font-size: 3rem; font-weight: bold; color: #2e7d32; }
+    .two-columns { display: flex; flex-wrap: wrap; gap: 30px; margin: 40px 0; }
+    .column { flex: 1; background: white; border-radius: 30px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .section { background: white; border-radius: 30px; padding: 20px; margin: 30px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .flex-buttons { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; margin: 30px 0; }
+    .btn { background-color: #2e7d32; color: white; border: none; padding: 12px 24px; border-radius: 40px; cursor: pointer; margin: 5px; font-weight: bold; transition: 0.2s; }
+    .btn-outline { background: white; color: #2e7d32; border: 2px solid #2e7d32; }
+    .btn-primary { background: #ff9800; color: #1e3a2f; }
+    .btn-danger { background: #d32f2f; }
+    .filtro-mapa { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
+    .filtro-mapa button { background: #e0e0e0; color: #1e3a2f; padding: 5px 12px; border-radius: 30px; border: none; cursor: pointer; }
+    .filtro-mapa button.ativo { background: #2e7d32; color: white; }
+    .mapa { height: 350px; width: 100%; border-radius: 20px; margin-top: 15px; }
+    input, select, textarea { width: 100%; padding: 10px; margin: 8px 0; border-radius: 28px; border: 1px solid #ccc; }
+    .timeline-item { display: flex; gap: 15px; background: #e8f5e9; border-radius: 20px; padding: 12px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+    .timeline-item img { width: 100px; height: 100px; object-fit: cover; border-radius: 20px; }
+    .planta-card { background: #e8f5e9; border-radius: 20px; padding: 15px; cursor: pointer; flex: 0 0 220px; scroll-snap-align: start; }
+    .ervas-carrossel { display: flex; overflow-x: auto; gap: 20px; padding: 10px 0; }
+    .anuncio { background: #e8f0fe; border-radius: 20px; padding: 12px; margin-bottom: 12px; border-left: 5px solid #2e7d32; }
+    .produto { background: #fff3e0; border-radius: 20px; padding: 12px; text-align: center; width: 200px; }
+    .slider-wrapper { overflow-x: hidden; }
+    .slider { display: inline-block; animation: slide 20s linear infinite; white-space: nowrap; }
+    .slider img { height: 70px; margin: 0 25px; vertical-align: middle; }
+    @keyframes slide { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); justify-content: center; align-items: center; z-index: 2000; }
+    .modal-content { background: white; max-width: 700px; width: 90%; border-radius: 30px; padding: 20px; max-height: 80%; overflow-y: auto; }
+    .close-modal { float: right; font-size: 1.5rem; cursor: pointer; }
+    .correcao-item { background: #f9f9f9; border-radius: 16px; padding: 12px; margin-bottom: 12px; border-left: 4px solid #2e7d32; }
+    [contenteditable="true"] { background-color: #fffde7; outline: 1px dashed #ff9800; padding: 4px; }
+    footer { text-align: center; margin-top: 30px; padding: 20px; background: #e8f5e9; border-radius: 30px; }
+    .galeria-carrossel { display: flex; overflow-x: auto; gap: 20px; padding: 10px; scroll-snap-type: x mandatory; }
+    .card-selfie { flex: 0 0 280px; scroll-snap-align: start; background: white; border-radius: 20px; padding: 10px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .card-selfie img { width: 100%; height: 200px; object-fit: cover; border-radius: 16px; }
+    .escola-card { background: #f1f8e9; border-radius: 20px; padding: 15px; margin-bottom: 15px; }
+    .ranking-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    .ranking-table th, .ranking-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    .ranking-table th { background: #e8f5e9; }
+    .tabela-mudas { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    .tabela-mudas th, .tabela-mudas td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    .tabela-mudas th { background: #e8f5e9; }
+    @media (max-width: 700px) { .carousel-slide img { height: 250px; } .btn { width: 100%; } .timeline-item { flex-direction: column; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <button id="btnModoEditor" class="btn-editar">✏️ Editar textos (admin)</button>
+  <div class="header">
+    <h1 id="edit-titulo" class="texto-editavel">🌿 Guardiões MS</h1>
+    <p id="edit-subtitulo" class="subtitulo texto-editavel">Movimento Sustentável – Guardiões da Semente</p>
+    <div class="escola-sede">🏫 ESCOLA SEDE: EE PROFª FLORIANA LOPES - DOURADOS/MS</div>
+  </div>
+
+  <!-- CARROSSEL -->
+  <div class="carousel-container" id="carrosselContainer"></div>
+
+  <!-- CARDS DE IMPACTO -->
+  <div class="impact-cards">
+    <div class="card-impact"><div class="numero" id="totalOleo">0</div><p>🛢️ Litros de óleo reciclado</p></div>
+    <div class="card-impact"><div class="numero" id="totalMudas">0</div><p>🌱 Mudas doadas</p></div>
+    <div class="card-impact"><div class="numero" id="totalAlunos">0</div><p>👩‍🎓 Alunos impactados</p></div>
+    <div class="card-impact"><div class="numero" id="totalFamilias">0</div><p>🏠 Famílias beneficiadas</p></div>
+  </div>
+
+  <!-- MISSÃO E HISTÓRIA -->
+  <div class="two-columns">
+    <div class="column">
+      <h2 id="missaoTitulo" class="texto-editavel">📖 Nossa Missão</h2>
+      <div id="missaoTexto" class="texto-editavel">
+        <p><strong>📍 Sede do Movimento:</strong> A <strong>EE Profª Floriana Lopes</strong> idealizou e coordena o projeto <strong>Guardiões da Semente</strong>. Desde 2023, promovemos sustentabilidade, economia circular e educação ambiental.</p>
+        <p><strong>Missão:</strong> Formar cidadãos ambientalmente responsáveis por meio do cuidado e multiplicação de plantas medicinais.</p>
+      </div>
+    </div>
+    <div class="column">
+      <h2 id="historiaTitulo" class="texto-editavel">🌱 Nossa História em resumo</h2>
+      <div id="historiaTexto" class="texto-editavel">
+        <p>Tudo começou em uma aula de Geografia, quando uma aluna perguntou: <em>"Por que usam óleo novo para fazer sabão?"</em> Descobrimos que apenas 30% das famílias descartavam óleo corretamente. O projeto nasceu e hoje é um ecossistema de sustentabilidade.</p>
+      </div>
+      <button id="btnAbrirHistoriaCompleta" class="btn-primary btn" style="margin-top:10px;">📜 Conheça nossa história completa</button>
+    </div>
+  </div>
+
+  <!-- ESCOLAS PARCEIRAS -->
+  <div class="section">
+    <h2 id="escolasTitulo" class="texto-editavel">🏫 Escolas Parceiras da Rede Guardiões MS</h2>
+    <div id="listaEscolasParceiras"></div>
+    <div style="margin-top:20px;"><h3>🏆 Ranking entre Escolas</h3><div id="rankingEscolas"></div></div>
+    <button id="btnAdminEscolas" class="btn">⚙️ Administrar escolas (admin)</button>
+    <button id="btnAbrirLoginEscola" class="btn-outline btn">🔐 Minha escola (login)</button>
+  </div>
+
+  <!-- GALERIA DA COMUNIDADE -->
+  <div class="section">
+    <h2>📸 Galeria da Comunidade</h2>
+    <div id="carrosselGaleria" class="galeria-carrossel"></div>
+    <button id="btnEnviarSelfieComunidade" class="btn">📷 Enviar selfie (comunidade)</button>
+    <button id="btnAdminGaleria" class="btn-outline btn">⚙️ Moderar galeria (admin)</button>
+  </div>
+
+  <!-- BOTÕES DE FUNCIONALIDADES -->
+  <div class="flex-buttons">
+    <button id="btnMostrarMapaMudas" class="btn">🗺️ Mapa de Mudas</button>
+    <button id="btnMostrarForum" class="btn">💬 Fórum de Troca</button>
+    <button id="btnMostrarLoja" class="btn">🛒 Loja Sustentável</button>
+    <button id="btnMostrarErvas" class="btn">🌿 Ervas Medicinais</button>
+    <button id="btnMostrarTimeline" class="btn">📸 Linha do tempo</button>
+    <button id="btnAreaAluno" class="btn btn-primary">📝 Área do Aluno</button>
+    <button id="btnPainelProfessor" class="btn btn-outline">👩‍🏫 Painel do Professor</button>
+  </div>
+
+  <!-- SEÇÕES OCULTAS -->
+  <div id="secaoMapa" class="section" style="display:block;">
+    <h2>🗺️ Mapa das Mudas Doadas</h2>
+    <div class="filtro-mapa" id="filtroMapaMudas">
+      <button data-tipo="todas" class="ativo">Todas</button>
+      <button data-tipo="medicinal">🌿 Medicinais</button>
+      <button data-tipo="frutifera">🍎 Frutíferas</button>
+      <button data-tipo="ornamental">🌸 Ornamentais</button>
+    </div>
+    <div id="mapaMudas" class="mapa"></div>
+    <div style="margin:10px 0;">
+      <button id="btnAdicionarMudaGPS" class="btn">📍 Adicionar muda (minha localização)</button>
+      <button id="btnAdicionarMudaMapa" class="btn">🗺️ Adicionar muda (clicar no mapa)</button>
+      <button id="btnRegistrarRecebimentoQR" class="btn">📲 Receber muda por QR Code</button>
+    </div>
+    <div id="formAdicionarMuda" style="display:none;">
+      <input id="novaEspecie" placeholder="Espécie"><select id="novoTipo"><option value="medicinal">Medicinal</option><option value="frutifera">Frutífera</option><option value="ornamental">Ornamental</option></select>
+      <input id="novoDoador" placeholder="Doador (nome ou escola)"><textarea id="novaCaracteristicas" rows="2" placeholder="Finalidade / Uso"></textarea>
+      <input id="novaLat" placeholder="Latitude" readonly><input id="novaLng" placeholder="Longitude" readonly>
+      <button id="salvarNovaMuda" class="btn">Salvar e gerar QR</button><button id="cancelarNovaMuda" class="btn">Cancelar</button>
+    </div>
+    <div id="listaMudasContainer"><h3>🌱 Mudas cadastradas</h3><div id="listaMudasTabela"></div></div>
+  </div>
+  <div id="secaoForum" class="section" style="display:none;">
+    <h2>💬 Fórum de Troca</h2>
+    <div id="areaPublicarForum"></div>
+    <div id="formAnuncio" style="display:none;"><input id="tituloAnuncio" placeholder="Título"><select id="tipoAnuncio"><option value="ofereco">🌱 Ofereço</option><option value="procuro">🔍 Procuro</option></select><input id="produtoAnuncio" placeholder="Produto"><input id="contatoAnuncio" placeholder="Contato"><button id="btnPublicarAnuncio" class="btn">Publicar</button><button id="btnCancelarAnuncio" class="btn">Cancelar</button></div>
+    <div id="listaAnuncios"></div>
+  </div>
+  <div id="secaoLoja" class="section" style="display:none;"><h2>🛒 Loja Sustentável</h2><div id="catalogo"></div><button id="btnAdminLoja" class="btn">🔧 Administrar (admin)</button><div id="adminProdutos" style="display:none;"><input id="novoNome" placeholder="Nome"><input id="novoPreco" placeholder="Preço"><textarea id="novaDesc" placeholder="Descrição"></textarea><button id="btnAddProduto" class="btn">Adicionar</button><div id="listaProdutosAdmin"></div></div></div>
+  <div id="secaoErvas" class="section" style="display:none;"><h2>📚 Ervas Medicinais</h2><div id="carrosselErvas" class="ervas-carrossel"></div><button id="btnAdminErvas" class="btn">🌿 Administrar ervas (admin)</button></div>
+  <div id="secaoTimeline" class="section" style="display:none;"><h2>📅 Linha do tempo</h2><div id="timelineContainer"></div><button id="btnEditarTimelineAdmin" class="btn-outline btn">✏️ Editar Timeline</button><button id="btnFecharTimeline" class="btn">Fechar</button></div>
+
+  <!-- PLANTAS INVASORAS -->
+  <div class="section"><h2>⚠️ Plantas invasoras em Dourados/MS</h2><button id="btnDenunciarInvasora" class="btn">📍 Denunciar com GPS</button><div id="statusInvasora"></div><div id="mapaInvasoras" class="mapa"></div><button id="btnRelatorioInvasoras" class="btn-outline btn">📄 Baixar CSV</button></div>
+
+  <!-- PATROCINADORES -->
+  <div class="section"><h3>🤝 Apoiadores</h3><div class="slider-wrapper"><div class="slider" id="sliderPatrocinadores"></div></div><button id="btnEditarPatrocinadores" class="btn">✏️ Editar (admin)</button><button id="btnEditarCarrossel" class="btn">🖼️ Editar Carrossel (admin)</button></div>
+
+  <footer>© Guardiões MS - Rede de Escolas Sustentáveis</footer>
+</div>
+
+<!-- MODAIS -->
+<div id="modalHistoria" class="modal"><div class="modal-content"><span class="close-modal" id="closeModalHistoria">&times;</span><div id="historiaCompletaConteudo" contenteditable="false"><h2>🌿 História completa</h2><p>Texto longo da história... (editável pelo admin)</p></div><button id="btnEditarHistoriaCompleta" class="btn-outline btn">✏️ Editar história (admin)</button><button id="btnSalvarHistoriaCompleta" class="btn" style="display:none;">💾 Salvar</button></div></div>
+<div id="modalAluno" class="modal"><div class="modal-content"><span class="close-modal" id="closeModalAluno">&times;</span><div id="alunoLoginView"><h2>🔐 Acesso do Aluno</h2><label>Turma:</label><select id="turmaSelect"></select><label>Senha:</label><input type="password" id="senhaTurma"><label>Nome:</label><input type="text" id="nomeAluno" list="listaNomesAlunos"><datalist id="listaNomesAlunos"></datalist><button id="btnLogarAluno" class="btn">Entrar</button><div id="msgAlunoLogin"></div></div><div id="alunoRegistroView" style="display:none;"><h2>Registrar crescimento</h2><p><span id="alunoNomeDisplay"></span> - <span id="turmaDisplay"></span></p><input id="plantaNome" placeholder="Planta"><input type="number" id="alturaCm" placeholder="Altura (cm)"><input type="number" id="folhas" placeholder="Folhas"><select id="saudePlanta"><option>Ótima</option><option>Boa</option><option>Média</option></select><input type="file" id="fotoRegistroAluno" accept="image/*"><textarea id="mensagemDesenvolvimento" rows="2" placeholder="Observações"></textarea><button id="salvarRegistroAluno" class="btn">Salvar</button><button id="btnSairAluno" class="btn-outline btn">Sair</button><div id="msgRegistroAluno"></div></div></div></div>
+<div id="modalProfessor" class="modal"><div class="modal-content"><span class="close-modal" id="closeModalProfessor">&times;</span><h2>Painel do Professor</h2><button id="btnGerenciarTurmas" class="btn">Gerenciar turmas</button><button id="btnVerRegistros" class="btn">Ver registros</button><button id="btnExportarDados" class="btn">Exportar backup</button><div id="professorConteudo"></div></div></div>
+<div id="modalAdminEscolas" class="modal"><div class="modal-content"><span class="close-modal" id="closeAdminEscolas">&times;</span><h2>Administrar Escolas</h2><div id="listaEscolasAdmin"></div><h3>➕ Nova escola</h3><input id="novaEscolaNome" placeholder="Nome"><input id="novaEscolaCidade" placeholder="Cidade"><input id="novaEscolaUsuario" placeholder="Usuário"><input id="novaEscolaSenha" placeholder="Senha"><button id="btnAdicionarEscola" class="btn">Adicionar</button></div></div>
+<div id="modalLoginEscola" class="modal"><div class="modal-content"><span class="close-modal" id="closeLoginEscola">&times;</span><h2>🔐 Acesso da Escola</h2><input id="escolaUsuario" placeholder="Usuário"><input id="escolaSenha" type="password" placeholder="Senha"><button id="btnLoginEscola" class="btn">Entrar</button><div id="msgLoginEscola"></div><div id="painelEscola" style="display:none;"><h3>Lançar dados da escola</h3><label>Óleo (litros):</label><input type="number" id="novoOleo"><label>Mudas:</label><input type="number" id="novasMudas"><label>Alunos:</label><input type="number" id="novosAlunos"><button id="btnLancarDadosEscola" class="btn">Lançar</button><button id="btnSairEscola" class="btn-outline btn">Sair</button><div id="msgLancamento"></div></div></div></div>
+<div id="modalAdminGaleria" class="modal"><div class="modal-content"><span class="close-modal" id="closeAdminGaleria">&times;</span><h2>Moderar galeria</h2><div id="listaModeracao"></div><h3>Expiração (dias)</h3><input type="number" id="diasExpiracao" value="30"><button id="btnSalvarExpiracao" class="btn">Salvar</button></div></div>
+<div id="modalSelfieComunidade" class="modal"><div class="modal-content"><span class="close-modal" id="closeSelfieComunidade">&times;</span><h2>Enviar selfie (comunidade)</h2><div id="comunidadeLoginView"><label>Nome:</label><input id="comunidadeNome"><label>Senha:</label><input type="password" id="comunidadeSenha"><button id="btnLoginComunidade" class="btn">Entrar / Cadastrar</button><div id="msgComunidade"></div></div><div id="comunidadeEnvioView" style="display:none;"><p>Olá, <span id="comunidadeNomeDisplay"></span></p><textarea id="msgSelfieComunidade" rows="2" placeholder="Mensagem"></textarea><input type="file" id="fotoSelfieComunidade" accept="image/*"><button id="btnPublicarSelfieComunidade" class="btn">Enviar</button><button id="btnSairComunidade" class="btn-outline btn">Sair</button></div></div></div>
+<div id="modalAdminErvas" class="modal"><div class="modal-content"><span class="close-modal" id="closeAdminErvas">&times;</span><h2>Administrar Ervas</h2><div id="listaErvasAdmin"></div><h3>➕ Nova erva</h3><input id="novaErvaNome" placeholder="Nome"><input id="novaErvaUso" placeholder="Uso"><input id="novaErvaSintomas" placeholder="Sintomas"><textarea id="novaErvaReceita" placeholder="Receita"></textarea><button id="btnAdicionarErva" class="btn">Adicionar</button></div></div>
+<div id="modalErvaDetalhe" class="modal"><div class="modal-content"><span class="close-modal" id="closeModalErva">&times;</span><h3 id="modalErvaNome"></h3><p><strong>Uso:</strong> <span id="modalErvaUso"></span></p><p><strong>Sintomas:</strong> <span id="modalErvaSintomas"></span></p><p><strong>Receita:</strong> <span id="modalErvaReceita"></span></p></div></div>
+<div id="modalRecebimentoQR" class="modal"><div class="modal-content"><span class="close-modal" id="closeModalQR">&times;</span><h2>Receber muda</h2><input id="codigoMuda" placeholder="Código"><button id="buscarMudaPorCodigo" class="btn">Buscar</button><div id="infoMudaQR"></div><div id="formRecebimento" style="display:none;"><input id="nomeReceptor" placeholder="Seu nome"><button id="confirmarRecebimento" class="btn">Confirmar com GPS</button></div></div></div>
+<div id="modalMapaClicavel" class="modal"><div class="modal-content"><span class="close-modal" id="closeModalMapaClicavel">&times;</span><h2>Clique no mapa</h2><div id="mapaClicavel" style="height:400px;"></div><button id="btnConfirmarCoordenadas" class="btn">Confirmar</button></div></div>
+<div id="modalEditarTexto" class="modal"><div class="modal-content"><span class="close-modal" id="closeModalTexto">&times;</span><h2>Editar texto</h2><textarea id="textoInstitucionalEditavel" rows="6"></textarea><button id="salvarTextoInstitucional" class="btn">Salvar</button></div></div>
+
+<script>
+// ==================== INICIALIZAÇÃO E DADOS PADRÃO ====================
+(function initData() {
+  if (!localStorage.getItem('escolas')) localStorage.setItem('escolas', JSON.stringify([
+    { id: 1, nome: "EE Profª Floriana Lopes", cidade: "Dourados/MS", usuario: "floriana", senha: "flor2025", oleo: 320, mudas: 147, alunos: 430 },
+    { id: 2, nome: "EE Presidente Vargas", cidade: "Dourados/MS", usuario: "vargas", senha: "vargas2025", oleo: 120, mudas: 53, alunos: 210 },
+    { id: 3, nome: "EMEF Tancredo Neves", cidade: "Dourados/MS", usuario: "tancredo", senha: "tancredo2025", oleo: 45, mudas: 28, alunos: 180 }
+  ]));
+  if (!localStorage.getItem('galeria')) localStorage.setItem('galeria', JSON.stringify([]));
+  if (!localStorage.getItem('produtos')) localStorage.setItem('produtos', JSON.stringify([{ id:1, nome:"Sabão Ecológico", preco:"R$5,00", desc:"Feito com óleo reciclado" }]));
+  if (!localStorage.getItem('carrossel')) localStorage.setItem('carrossel', JSON.stringify([
+    { img:"https://images.unsplash.com/photo-1593113598332-cd288d6490b6?w=800", legenda:"Horta escolar" },
+    { img:"https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800", legenda:"Plantio de mudas" },
+    { img:"https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=800", legenda:"Oficina de sabão" }
+  ]));
+  if (!localStorage.getItem('timeline')) localStorage.setItem('timeline', JSON.stringify([
+    { img:"https://images.unsplash.com/photo-1589923188657-62c8b0b4b5c7?w=150", texto:"2023 - Início" },
+    { img:"https://images.unsplash.com/photo-1599058917765-a3ed31a55eb4?w=150", texto:"2024 - Horta medicinal" },
+    { img:"https://images.unsplash.com/photo-1593113598332-cd288d6490b6?w=150", texto:"2025 - Rede de escolas" }
+  ]));
+  if (!localStorage.getItem('patrocinadores')) localStorage.setItem('patrocinadores', JSON.stringify([{ nome:"Sicredi", logo:"https://via.placeholder.com/150x70?text=Sicredi" }]));
+  if (!localStorage.getItem('textos')) localStorage.setItem('textos', JSON.stringify({
+    titulo:"🌿 Guardiões MS", subtitulo:"Movimento Sustentável – Guardiões da Semente",
+    missaoTitulo:"📖 Nossa Missão", missaoTexto: document.getElementById('missaoTexto').innerHTML,
+    historiaTitulo:"🌱 Nossa História em resumo", historiaTexto: document.getElementById('historiaTexto').innerHTML,
+    escolasTitulo: "🏫 Escolas Parceiras da Rede Guardiões MS"
+  }));
+  if (!localStorage.getItem('comunidadeUsuarios')) localStorage.setItem('comunidadeUsuarios', JSON.stringify([]));
+  if (!localStorage.getItem('mudas')) localStorage.setItem('mudas', JSON.stringify([
+    { id: 1, especie: "Hortelã", tipo: "medicinal", lat: -22.2200, lng: -54.8050, doador: "Floriana", caracteristicas: "Chá digestivo", codigo: "G1", dataDoacao: "2025-02-20", receptor: null },
+    { id: 2, especie: "Goiaba", tipo: "frutifera", lat: -22.2300, lng: -54.8200, doador: "Vargas", caracteristicas: "Fruta doce", codigo: "G2", dataDoacao: "2025-02-25", receptor: null }
+  ]));
+  if (!localStorage.getItem('crescimentos')) localStorage.setItem('crescimentos', JSON.stringify([]));
+  if (!localStorage.getItem('anuncios')) localStorage.setItem('anuncios', JSON.stringify([]));
+  if (!localStorage.getItem('invasoras')) localStorage.setItem('invasoras', JSON.stringify([]));
+  if (!localStorage.getItem('ervas')) localStorage.setItem('ervas', JSON.stringify([
+    { nome:"Hortelã", uso:"Digestiva", sintomas:"Má digestão", receita:"Chá" },
+    { nome:"Boldo", uso:"Fígado", sintomas:"Gorduras", receita:"Infusão" },
+    { nome:"Camomila", uso:"Calmante", sintomas:"Insônia", receita:"Chá com mel" }
+  ]));
+  if (!localStorage.getItem('turmas')) localStorage.setItem('turmas', JSON.stringify([
+    { codigo: "8A", nome: "8º Ano A", senha: "flor2025", alunos: ["Ana Silva", "João Pedro", "Maria Clara"], ano: 2025 }
+  ]));
+  if (!localStorage.getItem('configExpiracao')) localStorage.setItem('configExpiracao', JSON.stringify({ dias: 30 }));
+  if (!localStorage.getItem('historiaCompleta')) localStorage.setItem('historiaCompleta', document.getElementById('historiaCompletaConteudo').innerHTML);
+})();
+
+function salvarDados(chave, dados) { localStorage.setItem(chave, JSON.stringify(dados)); }
+function carregarEscolas() { return JSON.parse(localStorage.getItem('escolas')); }
+function carregarMudas() { return JSON.parse(localStorage.getItem('mudas')); }
+function carregarCrescimentos() { return JSON.parse(localStorage.getItem('crescimentos')); }
+function carregarTurmas() { return JSON.parse(localStorage.getItem('turmas')); }
+function carregarGaleria() { return JSON.parse(localStorage.getItem('galeria')); }
+
+async function comprimirImagem(file, maxW=800, quality=0.7) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let w=img.width, h=img.height;
+        if(w>maxW) { h = (h*maxW)/w; w=maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function atualizarContadores() {
+  let escolas = carregarEscolas();
+  document.getElementById('totalOleo').innerText = escolas.reduce((a,e)=>a+e.oleo,0);
+  document.getElementById('totalMudas').innerText = escolas.reduce((a,e)=>a+e.mudas,0);
+  document.getElementById('totalAlunos').innerText = escolas.reduce((a,e)=>a+e.alunos,0);
+  document.getElementById('totalFamilias').innerText = Math.round(escolas.reduce((a,e)=>a+e.mudas,0)*0.6);
+}
+
+// ==================== ESCOLAS ====================
+function renderEscolas() {
+  let escolas = carregarEscolas();
+  let htmlCards = '<div style="display:flex; flex-wrap:wrap; gap:20px;">';
+  escolas.forEach(e => { htmlCards += `<div class="escola-card"><h3>🏫 ${e.nome}</h3><p>📍 ${e.cidade}</p><p>🛢️ ${e.oleo} L</p><p>🌱 ${e.mudas} mudas</p><p>👩‍🎓 ${e.alunos} alunos</p></div>`; });
+  htmlCards += '</div>';
+  document.getElementById('listaEscolasParceiras').innerHTML = htmlCards;
+  let ranking = [...escolas].sort((a,b)=>(b.oleo+b.mudas*2)-(a.oleo+a.mudas*2));
+  let htmlRank = '<table class="ranking-table"><tr><th>Pos.</th><th>Escola</th><th>Óleo (L)</th><th>Mudas</th><th>Pontos</th></tr>';
+  ranking.forEach((e,idx)=>{ let pontos=e.oleo+e.mudas*2; htmlRank+=`<tr><td>${idx+1}º</td><td>${e.nome}</td><td>${e.oleo}</td><td>${e.mudas}</td><td>${pontos}</td>`; });
+  htmlRank += '</table>';
+  document.getElementById('rankingEscolas').innerHTML = htmlRank;
+}
+
+function abrirAdminEscolas() {
+  if (prompt("Senha admin:") !== "guardiao2025") { alert("Senha incorreta"); return; }
+  let escolas = carregarEscolas();
+  let html = '<h3>Escolas cadastradas</h3>';
+  escolas.forEach((e,idx) => {
+    html += `<div style="border:1px solid #ccc; margin-bottom:10px; padding:10px;">
+      <strong>${e.nome}</strong> (${e.cidade})<br>Usuário: ${e.usuario} | Senha: ${e.senha}<br>
+      Óleo: <input type="number" id="oleo_${idx}" value="${e.oleo}"><br>
+      Mudas: <input type="number" id="mudas_${idx}" value="${e.mudas}"><br>
+      Alunos: <input type="number" id="alunos_${idx}" value="${e.alunos}"><br>
+      <button class="btn" onclick="atualizarEscola(${idx})">Salvar</button>
+      <button class="btn-danger btn" onclick="removerEscola(${idx})">Remover</button>
+    </div>`;
+  });
+  document.getElementById('listaEscolasAdmin').innerHTML = html;
+  document.getElementById('modalAdminEscolas').style.display = 'flex';
+}
+window.atualizarEscola = (idx) => {
+  let escolas = carregarEscolas();
+  escolas[idx].oleo = parseInt(document.getElementById(`oleo_${idx}`).value) || 0;
+  escolas[idx].mudas = parseInt(document.getElementById(`mudas_${idx}`).value) || 0;
+  escolas[idx].alunos = parseInt(document.getElementById(`alunos_${idx}`).value) || 0;
+  salvarDados('escolas', escolas);
+  renderEscolas(); atualizarContadores(); abrirAdminEscolas();
+};
+window.removerEscola = (idx) => {
+  if(confirm("Remover escola?")) { let escolas = carregarEscolas(); escolas.splice(idx,1); salvarDados('escolas', escolas); renderEscolas(); atualizarContadores(); abrirAdminEscolas(); }
+};
+document.getElementById('btnAdicionarEscola').onclick = () => {
+  let nome = document.getElementById('novaEscolaNome').value.trim();
+  let cidade = document.getElementById('novaEscolaCidade').value.trim();
+  let usuario = document.getElementById('novaEscolaUsuario').value.trim();
+  let senha = document.getElementById('novaEscolaSenha').value.trim();
+  if (!nome || !cidade || !usuario || !senha) { alert("Preencha todos os campos"); return; }
+  let escolas = carregarEscolas();
+  if (escolas.find(e => e.usuario === usuario)) { alert("Usuário já existe"); return; }
+  let novoId = escolas.length ? Math.max(...escolas.map(e=>e.id)) + 1 : 1;
+  escolas.push({ id: novoId, nome, cidade, usuario, senha, oleo: 0, mudas: 0, alunos: 0 });
+  salvarDados('escolas', escolas);
+  renderEscolas(); atualizarContadores();
+  document.getElementById('novaEscolaNome').value = ''; document.getElementById('novaEscolaCidade').value = '';
+  document.getElementById('novaEscolaUsuario').value = ''; document.getElementById('novaEscolaSenha').value = '';
+  abrirAdminEscolas();
+};
+document.getElementById('closeAdminEscolas').onclick = () => document.getElementById('modalAdminEscolas').style.display = 'none';
+document.getElementById('btnAdminEscolas').onclick = abrirAdminEscolas;
+
+// Login escola
+let escolaLogada = null;
+document.getElementById('btnAbrirLoginEscola').onclick = () => { document.getElementById('painelEscola').style.display = 'none'; document.getElementById('modalLoginEscola').style.display = 'flex'; };
+document.getElementById('btnLoginEscola').onclick = () => {
+  let usuario = document.getElementById('escolaUsuario').value.trim();
+  let senha = document.getElementById('escolaSenha').value.trim();
+  let escola = carregarEscolas().find(e => e.usuario === usuario && e.senha === senha);
+  if (escola) {
+    escolaLogada = escola;
+    document.getElementById('msgLoginEscola').innerHTML = `✅ Logado como ${escola.nome}`;
+    document.getElementById('painelEscola').style.display = 'block';
+  } else {
+    document.getElementById('msgLoginEscola').innerHTML = "❌ Usuário ou senha inválidos";
+  }
+};
+document.getElementById('btnLancarDadosEscola').onclick = () => {
+  if (!escolaLogada) return;
+  let oleoAdd = parseInt(document.getElementById('novoOleo').value) || 0;
+  let mudasAdd = parseInt(document.getElementById('novasMudas').value) || 0;
+  let alunosAdd = parseInt(document.getElementById('novosAlunos').value) || 0;
+  if (oleoAdd === 0 && mudasAdd === 0 && alunosAdd === 0) { document.getElementById('msgLancamento').innerHTML = "Digite pelo menos um valor."; return; }
+  let escolas = carregarEscolas();
+  let idx = escolas.findIndex(e => e.id === escolaLogada.id);
+  if (idx !== -1) {
+    escolas[idx].oleo += oleoAdd; escolas[idx].mudas += mudasAdd; escolas[idx].alunos += alunosAdd;
+    salvarDados('escolas', escolas);
+    escolaLogada = escolas[idx];
+    renderEscolas(); atualizarContadores();
+    document.getElementById('msgLancamento').innerHTML = `✅ Dados lançados! Total: ${escolas[idx].oleo}L, ${escolas[idx].mudas} mudas.`;
+    document.getElementById('novoOleo').value = ''; document.getElementById('novasMudas').value = ''; document.getElementById('novosAlunos').value = '';
+  }
+};
+document.getElementById('btnSairEscola').onclick = () => { escolaLogada = null; document.getElementById('modalLoginEscola').style.display = 'none'; };
+document.getElementById('closeLoginEscola').onclick = () => document.getElementById('modalLoginEscola').style.display = 'none';
+
+// ==================== CARROSSEL ====================
+let carrosselSlides = JSON.parse(localStorage.getItem('carrossel'));
+function renderCarrossel() {
+  let html = `<div class="carousel-slides" id="carrosselSlides">${carrosselSlides.map(s => `<div class="carousel-slide"><img src="${s.img}"><div class="carousel-caption">${s.legenda}</div></div>`).join('')}</div>
+    <button class="carousel-btn prev" id="prevBtn">❮</button><button class="carousel-btn next" id="nextBtn">❯</button>
+    <div class="indicators" id="indicators">${carrosselSlides.map((_,i) => `<span class="indicator" data-idx="${i}"></span>`).join('')}</div>`;
+  document.getElementById('carrosselContainer').innerHTML = html;
+  let idx = 0;
+  function update() { document.getElementById('carrosselSlides').style.transform = `translateX(-${idx*100}%)`; document.querySelectorAll('.indicator').forEach((d,i)=>d.classList.toggle('active',i===idx)); }
+  document.getElementById('prevBtn').onclick = () => { idx = (idx-1+carrosselSlides.length)%carrosselSlides.length; update(); };
+  document.getElementById('nextBtn').onclick = () => { idx = (idx+1)%carrosselSlides.length; update(); };
+  document.querySelectorAll('.indicator').forEach((btn,i)=>btn.onclick = () => { idx=i; update(); });
+  update(); setInterval(()=>{ idx=(idx+1)%carrosselSlides.length; update(); }, 5000);
+}
+renderCarrossel();
+
+// Editar carrossel
+document.getElementById('btnEditarCarrossel').onclick = () => {
+  if (prompt("Senha admin:") !== "guardiao2025") { alert("Senha incorreta"); return; }
+  let slides = JSON.parse(localStorage.getItem('carrossel'));
+  let html = '<div><h3>Editar Carrossel</h3>';
+  slides.forEach((s,i) => {
+    html += `<div><label>Imagem ${i+1}:</label><input id="carImg${i}" value="${s.img}" style="width:100%"><label>Legenda:</label><input id="carLeg${i}" value="${s.legenda}"></div>`;
+  });
+  html += `<button id="addSlide">+ Adicionar slide</button><button id="saveCarrossel">Salvar</button><button id="closeCarrossel">Fechar</button></div>`;
+  let modal = document.createElement('div'); modal.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:flex; justify-content:center; align-items:center;';
+  let content = document.createElement('div'); content.style.cssText = 'background:white; padding:20px; border-radius:30px;'; content.innerHTML = html;
+  modal.appendChild(content); document.body.appendChild(modal);
+  document.getElementById('addSlide').onclick = () => {
+    let lista = JSON.parse(localStorage.getItem('carrossel'));
+    lista.push({ img:"https://via.placeholder.com/800x400?text=Novo+Slide", legenda:"Nova imagem" });
+    salvarDados('carrossel', lista);
+    modal.remove(); document.getElementById('btnEditarCarrossel').click();
+  };
+  document.getElementById('saveCarrossel').onclick = () => {
+    let lista = JSON.parse(localStorage.getItem('carrossel'));
+    for (let i=0; i<lista.length; i++) {
+      lista[i].img = document.getElementById(`carImg${i}`).value;
+      lista[i].legenda = document.getElementById(`carLeg${i}`).value;
+    }
+    salvarDados('carrossel', lista);
+    renderCarrossel(); modal.remove();
+  };
+  document.getElementById('closeCarrossel').onclick = () => modal.remove();
+};
+
+// ==================== EDIÇÃO DE TEXTOS ====================
+let modoEditor = false;
+const editaveis = document.querySelectorAll('.texto-editavel');
+function carregarTextos() {
+  let t = JSON.parse(localStorage.getItem('textos'));
+  if (t.missaoTitulo) document.getElementById('missaoTitulo').innerHTML = t.missaoTitulo;
+  if (t.missaoTexto) document.getElementById('missaoTexto').innerHTML = t.missaoTexto;
+  if (t.historiaTitulo) document.getElementById('historiaTitulo').innerHTML = t.historiaTitulo;
+  if (t.historiaTexto) document.getElementById('historiaTexto').innerHTML = t.historiaTexto;
+  if (t.escolasTitulo) document.getElementById('escolasTitulo').innerHTML = t.escolasTitulo;
+  document.getElementById('edit-titulo').innerText = t.titulo;
+  document.getElementById('edit-subtitulo').innerText = t.subtitulo;
+}
+function salvarTextos() {
+  let textos = {
+    titulo: document.getElementById('edit-titulo').innerText,
+    subtitulo: document.getElementById('edit-subtitulo').innerText,
+    missaoTitulo: document.getElementById('missaoTitulo').innerHTML,
+    missaoTexto: document.getElementById('missaoTexto').innerHTML,
+    historiaTitulo: document.getElementById('historiaTitulo').innerHTML,
+    historiaTexto: document.getElementById('historiaTexto').innerHTML,
+    escolasTitulo: document.getElementById('escolasTitulo').innerHTML
+  };
+  salvarDados('textos', textos);
+}
+document.getElementById('btnModoEditor').onclick = () => {
+  let senha = prompt("Senha admin:");
+  if (senha === 'guardiao2025') {
+    modoEditor = !modoEditor;
+    editaveis.forEach(el => el.setAttribute('contenteditable', modoEditor));
+    document.getElementById('btnModoEditor').textContent = modoEditor ? '🔒 Sair edição' : '✏️ Editar textos (admin)';
+    if (!modoEditor) salvarTextos();
+  } else alert("Senha incorreta");
+};
+carregarTextos();
+
+// ==================== HISTÓRIA COMPLETA ====================
+document.getElementById('btnAbrirHistoriaCompleta').onclick = () => {
+  let conteudo = localStorage.getItem('historiaCompleta');
+  document.getElementById('historiaCompletaConteudo').innerHTML = conteudo;
+  document.getElementById('modalHistoria').style.display = 'flex';
+};
+document.getElementById('closeModalHistoria').onclick = () => document.getElementById('modalHistoria').style.display = 'none';
+document.getElementById('btnEditarHistoriaCompleta').onclick = () => {
+  if (prompt("Senha admin:") !== "guardiao2025") { alert("Senha incorreta"); return; }
+  document.getElementById('historiaCompletaConteudo').setAttribute('contenteditable', 'true');
+  document.getElementById('btnEditarHistoriaCompleta').style.display = 'none';
+  document.getElementById('btnSalvarHistoriaCompleta').style.display = 'inline-block';
+};
+document.getElementById('btnSalvarHistoriaCompleta').onclick = () => {
+  document.getElementById('historiaCompletaConteudo').setAttribute('contenteditable', 'false');
+  let novo = document.getElementById('historiaCompletaConteudo').innerHTML;
+  localStorage.setItem('historiaCompleta', novo);
+  document.getElementById('btnEditarHistoriaCompleta').style.display = 'inline-block';
+  document.getElementById('btnSalvarHistoriaCompleta').style.display = 'none';
+  alert("História salva!");
+};
+
+// ==================== GALERIA ====================
+function renderGaleria() {
+  let galeria = carregarGaleria();
+  let config = JSON.parse(localStorage.getItem('configExpiracao'));
+  let limite = new Date(); limite.setDate(limite.getDate() - config.dias);
+  galeria = galeria.filter(item => new Date(item.dataEnvio) > limite);
+  let container = document.getElementById('carrosselGaleria');
+  if (galeria.length === 0) { container.innerHTML = '<p>Nenhuma foto ainda.</p>'; return; }
+  let html = '';
+  galeria.forEach(item => { html += `<div class="card-selfie"><img src="${item.foto}"><p><strong>${item.nome}</strong></p><p>${item.mensagem}</p><small>${new Date(item.dataEnvio).toLocaleDateString()}</small></div>`; });
+  container.innerHTML = html;
+}
+let comunidadeLogado = null;
+document.getElementById('btnEnviarSelfieComunidade').onclick = () => {
+  document.getElementById('comunidadeLoginView').style.display = 'block';
+  document.getElementById('comunidadeEnvioView').style.display = 'none';
+  document.getElementById('modalSelfieComunidade').style.display = 'flex';
+};
+document.getElementById('btnLoginComunidade').onclick = () => {
+  let nome = document.getElementById('comunidadeNome').value.trim();
+  let senha = document.getElementById('comunidadeSenha').value.trim();
+  if (!nome || !senha) { document.getElementById('msgComunidade').innerHTML = "Preencha nome e senha."; return; }
+  let usuarios = JSON.parse(localStorage.getItem('comunidadeUsuarios'));
+  let user = usuarios.find(u => u.nome === nome);
+  if (!user) { usuarios.push({ nome, senha }); salvarDados('comunidadeUsuarios', usuarios); comunidadeLogado = { nome }; document.getElementById('comunidadeNomeDisplay').innerText = nome; document.getElementById('comunidadeLoginView').style.display = 'none'; document.getElementById('comunidadeEnvioView').style.display = 'block'; }
+  else if (user.senha === senha) { comunidadeLogado = { nome }; document.getElementById('comunidadeNomeDisplay').innerText = nome; document.getElementById('comunidadeLoginView').style.display = 'none'; document.getElementById('comunidadeEnvioView').style.display = 'block'; }
+  else { document.getElementById('msgComunidade').innerHTML = "Senha incorreta."; }
+};
+document.getElementById('btnPublicarSelfieComunidade').onclick = async () => {
+  if (!comunidadeLogado) return;
+  let msg = document.getElementById('msgSelfieComunidade').value.trim();
+  let fotoFile = document.getElementById('fotoSelfieComunidade').files[0];
+  if (!msg || !fotoFile) { alert("Preencha mensagem e selecione uma foto."); return; }
+  let fotoBase64 = await comprimirImagem(fotoFile);
+  let galeria = carregarGaleria();
+  galeria.push({ nome: comunidadeLogado.nome, mensagem: msg, foto: fotoBase64, dataEnvio: new Date().toISOString() });
+  salvarDados('galeria', galeria);
+  renderGaleria();
+  document.getElementById('modalSelfieComunidade').style.display = 'none';
+  alert("Selfie enviada!");
+};
+document.getElementById('btnSairComunidade').onclick = () => { comunidadeLogado = null; document.getElementById('modalSelfieComunidade').style.display = 'none'; };
+document.getElementById('closeSelfieComunidade').onclick = () => document.getElementById('modalSelfieComunidade').style.display = 'none';
+document.getElementById('btnAdminGaleria').onclick = () => {
+  if (prompt("Senha admin:") !== "guardiao2025") { alert("Senha incorreta"); return; }
+  let galeria = carregarGaleria();
+  let html = '<h3>Fotos enviadas</h3>';
+  galeria.forEach((item, idx) => {
+    html += `<div style="border:1px solid #ccc; margin-bottom:10px; padding:10px;"><img src="${item.foto}" style="max-width:100px;"><br><strong>${item.nome}</strong><br>${item.mensagem}<br>${new Date(item.dataEnvio).toLocaleString()}<br><button class="btn" onclick="removerSelfie(${idx})">❌ Remover</button></div>`;
+  });
+  document.getElementById('listaModeracao').innerHTML = html;
+  document.getElementById('modalAdminGaleria').style.display = 'flex';
+  let config = JSON.parse(localStorage.getItem('configExpiracao'));
+  document.getElementById('diasExpiracao').value = config.dias;
+};
+window.removerSelfie = (idx) => { let galeria = carregarGaleria(); galeria.splice(idx,1); salvarDados('galeria', galeria); renderGaleria(); document.getElementById('btnAdminGaleria').click(); };
+document.getElementById('btnSalvarExpiracao').onclick = () => { let dias = parseInt(document.getElementById('diasExpiracao').value); if (dias > 0) { salvarDados('configExpiracao', JSON.stringify({ dias })); renderGaleria(); alert("Configuração salva."); } };
+document.getElementById('closeAdminGaleria').onclick = () => document.getElementById('modalAdminGaleria').style.display = 'none';
+
+// ==================== MAPA DE MUDAS ====================
+let mapaMudas, mapaClicavel;
+function inicializarMapaMudas() {
+  mapaMudas = L.map('mapaMudas').setView([-22.2233, -54.8120], 13);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(mapaMudas);
+  carregarMarcadoresMudas();
+}
+function carregarMarcadoresMudas() {
+  let mudas = carregarMudas();
+  mudas.forEach(m => { L.marker([m.lat, m.lng]).bindPopup(`${m.especie}<br>Doador: ${m.doador}<br>Código: ${m.codigo}`).addTo(mapaMudas); });
+}
+function listarMudasTabela() {
+  let mudas = carregarMudas();
+  mudas.sort((a,b) => a.especie.localeCompare(b.especie));
+  let html = '<table class="tabela-mudas"> <thead><tr><th>Espécie</th><th>Tipo</th><th>Doador</th><th>Finalidade/Uso</th><th>QR Code</th> </thead><tbody>';
+  mudas.forEach(m => {
+    html += `<tr><td>${m.especie}</td><td>${m.tipo}</td><td>${m.doador}</td><td>${m.caracteristicas}</td><td><button class="btn-outline btn" onclick="gerarQRCode('${m.codigo}','${m.especie}')">QR</button></td></tr>`;
+  });
+  html += '</tbody></tr>';
+  document.getElementById('listaMudasTabela').innerHTML = html;
+}
+window.gerarQRCode = (codigo, especie) => {
+  let conteudo = `Guardiões MS - Muda: ${especie} | Código: ${codigo}`;
+  let modal = document.createElement('div'); modal.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:flex; justify-content:center; align-items:center; z-index:10000;';
+  let div = document.createElement('div'); div.style.cssText = 'background:white; padding:20px; border-radius:20px; text-align:center;';
+  div.innerHTML = `<h3>${especie}</h3><div id="qrcode_${codigo}"></div><p>${codigo}</p><button onclick="this.parentElement.parentElement.remove()" class="btn">Fechar</button>`;
+  modal.appendChild(div); document.body.appendChild(modal);
+  new QRCode(document.getElementById(`qrcode_${codigo}`), { text: conteudo, width: 200, height: 200 });
+};
+document.getElementById('btnAdicionarMudaGPS').onclick = () => {
+  navigator.geolocation.getCurrentPosition(p => {
+    document.getElementById('novaLat').value = p.coords.latitude;
+    document.getElementById('novaLng').value = p.coords.longitude;
+    document.getElementById('formAdicionarMuda').style.display = 'block';
+  }, () => alert("Erro GPS"));
+};
+document.getElementById('btnAdicionarMudaMapa').onclick = () => {
+  if (!mapaClicavel) {
+    mapaClicavel = L.map('mapaClicavel').setView([-22.2233, -54.8120], 13);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(mapaClicavel);
+  }
+  let tempMarker = null;
+  mapaClicavel.on('click', function(e) {
+    if (tempMarker) mapaClicavel.removeLayer(tempMarker);
+    tempMarker = L.marker(e.latlng).addTo(mapaClicavel);
+    document.getElementById('novaLat').value = e.latlng.lat;
+    document.getElementById('novaLng').value = e.latlng.lng;
+  });
+  document.getElementById('modalMapaClicavel').style.display = 'flex';
+};
+document.getElementById('btnConfirmarCoordenadas').onclick = () => {
+  if (document.getElementById('novaLat').value && document.getElementById('novaLng').value) {
+    document.getElementById('modalMapaClicavel').style.display = 'none';
+    document.getElementById('formAdicionarMuda').style.display = 'block';
+  } else alert("Clique no mapa primeiro.");
+};
+document.getElementById('closeModalMapaClicavel').onclick = () => document.getElementById('modalMapaClicavel').style.display = 'none';
+document.getElementById('cancelarNovaMuda').onclick = () => document.getElementById('formAdicionarMuda').style.display = 'none';
+document.getElementById('salvarNovaMuda').onclick = () => {
+  let especie = document.getElementById('novaEspecie').value.trim();
+  let tipo = document.getElementById('novoTipo').value;
+  let doador = document.getElementById('novoDoador').value.trim();
+  let caracteristicas = document.getElementById('novaCaracteristicas').value.trim();
+  let lat = parseFloat(document.getElementById('novaLat').value);
+  let lng = parseFloat(document.getElementById('novaLng').value);
+  if (!especie || !doador || isNaN(lat) || isNaN(lng)) { alert("Preencha todos os campos e obtenha localização."); return; }
+  let mudas = carregarMudas();
+  let novoId = mudas.length ? Math.max(...mudas.map(m=>m.id)) + 1 : 1;
+  let codigo = `G${novoId}`;
+  mudas.push({ id: novoId, especie, tipo, lat, lng, doador, caracteristicas, codigo, dataDoacao: new Date().toISOString().slice(0,10), receptor: null });
+  salvarDados('mudas', mudas);
+  carregarMarcadoresMudas();
+  listarMudasTabela();
+  atualizarContadores();
+  document.getElementById('formAdicionarMuda').style.display = 'none';
+  alert(`Muda ${codigo} adicionada!`);
+};
+let mudaAtualQR = null;
+document.getElementById('btnRegistrarRecebimentoQR').onclick = () => document.getElementById('modalRecebimentoQR').style.display = 'flex';
+document.getElementById('closeModalQR').onclick = () => document.getElementById('modalRecebimentoQR').style.display = 'none';
+document.getElementById('buscarMudaPorCodigo').onclick = () => {
+  let cod = document.getElementById('codigoMuda').value.trim();
+  let muda = carregarMudas().find(m => m.codigo === cod);
+  if (!muda) { document.getElementById('infoMudaQR').innerHTML = 'Código não encontrado'; return; }
+  if (muda.receptor) { document.getElementById('infoMudaQR').innerHTML = `Já recebida por ${muda.receptor}`; return; }
+  document.getElementById('infoMudaQR').innerHTML = `<strong>${muda.especie}</strong><br>${muda.caracteristicas}`;
+  document.getElementById('formRecebimento').style.display = 'block';
+  mudaAtualQR = muda;
+};
+document.getElementById('confirmarRecebimento').onclick = () => {
+  let receptor = document.getElementById('nomeReceptor').value.trim();
+  if (!receptor) return;
+  navigator.geolocation.getCurrentPosition(() => {
+    let mudas = carregarMudas();
+    let idx = mudas.findIndex(m => m.id === mudaAtualQR.id);
+    if (idx !== -1) {
+      mudas[idx].receptor = receptor;
+      mudas[idx].dataRecebimento = new Date().toISOString().slice(0,10);
+      salvarDados('mudas', mudas);
+      carregarMarcadoresMudas();
+      listarMudasTabela();
+      alert('Recebimento registrado!');
+      document.getElementById('modalRecebimentoQR').style.display = 'none';
+      document.getElementById('formRecebimento').style.display = 'none';
+    }
+  }, () => alert("Erro GPS"));
+};
+
+// ==================== ÁREA DO ALUNO ====================
+function atualizarSelectTurmas() {
+  let turmas = carregarTurmas();
+  let select = document.getElementById('turmaSelect');
+  select.innerHTML = '<option value="">Selecione a turma</option>' + turmas.map(t => `<option value="${t.codigo}">${t.nome}</option>`).join('');
+  select.onchange = () => {
+    let turma = turmas.find(t => t.codigo === select.value);
+    let datalist = document.getElementById('listaNomesAlunos');
+    datalist.innerHTML = turma ? turma.alunos.map(n => `<option value="${n}">`).join('') : '';
+  };
+}
+let alunoLogado = null;
+document.getElementById('btnAreaAluno').onclick = () => { atualizarSelectTurmas(); document.getElementById('alunoLoginView').style.display = 'block'; document.getElementById('alunoRegistroView').style.display = 'none'; document.getElementById('modalAluno').style.display = 'flex'; };
+document.getElementById('closeModalAluno').onclick = () => document.getElementById('modalAluno').style.display = 'none';
+document.getElementById('btnLogarAluno').onclick = () => {
+  let cod = document.getElementById('turmaSelect').value;
+  let senha = document.getElementById('senhaTurma').value;
+  let nome = document.getElementById('nomeAluno').value.trim();
+  let turma = carregarTurmas().find(t => t.codigo === cod);
+  if (!turma || turma.senha !== senha) { document.getElementById('msgAlunoLogin').innerHTML = "Turma ou senha inválidos"; return; }
+  if (!turma.alunos.includes(nome) && !confirm("Nome não está na lista oficial. Continuar?")) return;
+  alunoLogado = { turma: cod, nome };
+  document.getElementById('alunoNomeDisplay').innerText = nome;
+  document.getElementById('turmaDisplay').innerText = turma.nome;
+  document.getElementById('alunoLoginView').style.display = 'none';
+  document.getElementById('alunoRegistroView').style.display = 'block';
+};
+document.getElementById('salvarRegistroAluno').onclick = async () => {
+  if (!alunoLogado) return;
+  let planta = document.getElementById('plantaNome').value.trim();
+  let altura = document.getElementById('alturaCm').value;
+  let folhas = document.getElementById('folhas').value;
+  let saude = document.getElementById('saudePlanta').value;
+  let mensagem = document.getElementById('mensagemDesenvolvimento').value.trim();
+  let fotoFile = document.getElementById('fotoRegistroAluno').files[0];
+  if (!planta || !altura || !folhas) { document.getElementById('msgRegistroAluno').innerHTML = "Preencha planta, altura e folhas"; return; }
+  let foto = fotoFile ? await comprimirImagem(fotoFile) : '';
+  let cresc = carregarCrescimentos();
+  cresc.push({ turma: alunoLogado.turma, aluno: alunoLogado.nome, planta, altura: parseFloat(altura), folhas: parseInt(folhas), saude, data: new Date().toISOString(), corrigido: false, nota: '', comentario: '', foto, mensagem });
+  salvarDados('crescimentos', cresc);
+  document.getElementById('msgRegistroAluno').innerHTML = "✅ Registro salvo!";
+  document.getElementById('plantaNome').value = ''; document.getElementById('alturaCm').value = ''; document.getElementById('folhas').value = ''; document.getElementById('mensagemDesenvolvimento').value = ''; document.getElementById('fotoRegistroAluno').value = '';
+};
+document.getElementById('btnSairAluno').onclick = () => { alunoLogado = null; document.getElementById('modalAluno').style.display = 'none'; };
+
+// ==================== PAINEL DO PROFESSOR ====================
+function renderGerenciarTurmas() {
+  let turmas = carregarTurmas();
+  let html = '<h3>Turmas cadastradas</h3>';
+  turmas.forEach((t, idx) => {
+    html += `<div style="border:1px solid #ccc; margin-bottom:10px; padding:10px;">
+      <strong>${t.nome} (${t.codigo})</strong> - Senha: ${t.senha}<br>
+      Alunos: ${t.alunos.join(', ')}<br>
+      <button class="btn" onclick="editarAlunosTurma(${idx})">Editar alunos</button>
+      <button class="btn-danger btn" onclick="removerTurma(${idx})">Excluir</button>
+    </div>`;
+  });
+  html += '<h3>➕ Nova turma</h3><input id="novaTurmaCodigo" placeholder="Código"><input id="novaTurmaNome" placeholder="Nome"><input id="novaTurmaSenha" placeholder="Senha"><button id="btnCriarTurma" class="btn">Criar</button>';
+  document.getElementById('professorConteudo').innerHTML = html;
+  document.getElementById('btnCriarTurma').onclick = () => {
+    let cod = document.getElementById('novaTurmaCodigo').value.trim(), nome = document.getElementById('novaTurmaNome').value.trim(), senha = document.getElementById('novaTurmaSenha').value.trim();
+    if (!cod || !nome || !senha) return;
+    let turmas = carregarTurmas();
+    if (turmas.find(t => t.codigo === cod)) { alert("Código já existe"); return; }
+    turmas.push({ codigo: cod, nome, senha, alunos: [], ano: 2025 });
+    salvarDados('turmas', turmas);
+    renderGerenciarTurmas();
+    atualizarSelectTurmas();
+  };
+}
+window.editarAlunosTurma = (idx) => {
+  let turmas = carregarTurmas();
+  let lista = prompt("Edite a lista de alunos (um por linha):", turmas[idx].alunos.join('\n'));
+  if (lista !== null) {
+    turmas[idx].alunos = lista.split('\n').map(s => s.trim()).filter(s => s);
+    salvarDados('turmas', turmas);
+    renderGerenciarTurmas();
+    atualizarSelectTurmas();
+  }
+};
+window.removerTurma = (idx) => {
+  if (confirm("Remover turma?")) {
+    let turmas = carregarTurmas();
+    turmas.splice(idx,1);
+    salvarDados('turmas', turmas);
+    renderGerenciarTurmas();
+    atualizarSelectTurmas();
+  }
+};
+function renderVerRegistros() {
+  let registros = carregarCrescimentos();
+  if (registros.length === 0) { document.getElementById('professorConteudo').innerHTML = '<p>Nenhum registro ainda.</p>'; return; }
+  let html = '';
+  registros.forEach((reg, idx) => {
+    html += `<div class="correcao-item">
+      <strong>${reg.aluno}</strong> (${reg.turma}) - ${reg.planta} - ${new Date(reg.data).toLocaleDateString()}<br>
+      Altura: ${reg.altura}cm | Folhas: ${reg.folhas} | Saúde: ${reg.saude}<br>
+      ${reg.mensagem ? `<strong>Observações:</strong> ${reg.mensagem}<br>` : ''}
+      ${reg.foto ? `<img src="${reg.foto}" style="max-width:100px;">` : ''}<br>
+      ${reg.corrigido ? `<span style="color:green;">✅ Corrigido - Nota: ${reg.nota}</span><br>Comentário: ${reg.comentario}` : '<span style="color:orange;">⏳ Pendente</span>'}
+      <div><input type="text" id="nota_${idx}" placeholder="Nota" value="${reg.nota||''}"><textarea id="comentario_${idx}" placeholder="Feedback">${reg.comentario||''}</textarea><button class="btn" onclick="corrigirRegistro(${idx})">Salvar</button></div>
+    </div>`;
+  });
+  document.getElementById('professorConteudo').innerHTML = html;
+}
+window.corrigirRegistro = (idx) => {
+  let cresc = carregarCrescimentos();
+  cresc[idx].corrigido = true;
+  cresc[idx].nota = document.getElementById(`nota_${idx}`).value;
+  cresc[idx].comentario = document.getElementById(`comentario_${idx}`).value;
+  salvarDados('crescimentos', cresc);
+  renderVerRegistros();
+};
+document.getElementById('btnExportarDados').onclick = () => {
+  let exportData = { escolas: carregarEscolas(), mudas: carregarMudas(), crescimentos: carregarCrescimentos(), galeria: carregarGaleria(), produtos: JSON.parse(localStorage.getItem('produtos')), ervas: JSON.parse(localStorage.getItem('ervas')), anuncios: JSON.parse(localStorage.getItem('anuncios')), invasoras: JSON.parse(localStorage.getItem('invasoras')), turmas: carregarTurmas(), patrocinadores: JSON.parse(localStorage.getItem('patrocinadores')), carrossel: JSON.parse(localStorage.getItem('carrossel')), timeline: JSON.parse(localStorage.getItem('timeline')), textos: JSON.parse(localStorage.getItem('textos')) };
+  let blob = new Blob([JSON.stringify(exportData, null, 2)], {type:'application/json'});
+  let a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `guardioes_backup_${new Date().toISOString().slice(0,10)}.json`; a.click();
+};
+document.getElementById('btnPainelProfessor').onclick = () => {
+  if (prompt("Senha professor:") === "guardiao2025") { document.getElementById('modalProfessor').style.display = 'flex'; renderGerenciarTurmas(); }
+  else alert("Senha incorreta");
+};
+document.getElementById('closeModalProfessor').onclick = () => document.getElementById('modalProfessor').style.display = 'none';
+document.getElementById('btnGerenciarTurmas').onclick = () => renderGerenciarTurmas();
+document.getElementById('btnVerRegistros').onclick = () => renderVerRegistros();
+
+// ==================== FÓRUM ====================
+let usuarioForumLogado = null;
+function atualizarBotaoPublicarForum() {
+  if (alunoLogado || comunidadeLogado) {
+    usuarioForumLogado = alunoLogado || comunidadeLogado;
+    document.getElementById('areaPublicarForum').innerHTML = '<button id="btnNovoAnuncio" class="btn">📢 Novo anúncio</button>';
+    if (document.getElementById('btnNovoAnuncio')) document.getElementById('btnNovoAnuncio').onclick = () => document.getElementById('formAnuncio').style.display = 'block';
+  } else {
+    document.getElementById('areaPublicarForum').innerHTML = '<p>🔒 Para publicar anúncios, faça login na <strong>Área do Aluno</strong> ou na <strong>Galeria da Comunidade</strong>.</p>';
+  }
+}
+function renderizarAnuncios() {
+  let anuncios = JSON.parse(localStorage.getItem('anuncios'));
+  let html = '';
+  anuncios.forEach(a => {
+    let podeRemover = (usuarioForumLogado && (usuarioForumLogado.nome === a.autor || (alunoLogado && alunoLogado.nome === a.autor)));
+    html += `<div class="anuncio"><strong>${a.tipo==='ofereco'?'🌱 OFEREÇO':'🔍 PROCURO'}</strong> - ${a.titulo}<br>Produto: ${a.produto}<br>Contato: ${a.contato}<br><small>Por: ${a.autor}</small> ${podeRemover ? `<button class="btn" onclick="removerAnuncio(${a.id})">Remover</button>` : ''}</div>`;
+  });
+  document.getElementById('listaAnuncios').innerHTML = html || '<p>Nenhum anúncio ainda.</p>';
+}
+window.removerAnuncio = (id) => { let anuncios = JSON.parse(localStorage.getItem('anuncios')); anuncios = anuncios.filter(a => a.id !== id); salvarDados('anuncios', anuncios); renderizarAnuncios(); };
+document.getElementById('btnPublicarAnuncio').onclick = () => {
+  if (!usuarioForumLogado) { alert("Você precisa estar logado para publicar."); return; }
+  let titulo = document.getElementById('tituloAnuncio').value.trim();
+  let tipo = document.getElementById('tipoAnuncio').value;
+  let produto = document.getElementById('produtoAnuncio').value.trim();
+  let contato = document.getElementById('contatoAnuncio').value.trim();
+  if (!titulo || !produto || !contato) return;
+  let anuncios = JSON.parse(localStorage.getItem('anuncios'));
+  let nid = anuncios.length ? Math.max(...anuncios.map(a=>a.id)) + 1 : 1;
+  anuncios.push({ id: nid, titulo, tipo, produto, contato, autor: usuarioForumLogado.nome });
+  salvarDados('anuncios', anuncios);
+  renderizarAnuncios();
+  document.getElementById('formAnuncio').style.display = 'none';
+  document.getElementById('tituloAnuncio').value = ''; document.getElementById('produtoAnuncio').value = ''; document.getElementById('contatoAnuncio').value = '';
+};
+document.getElementById('btnCancelarAnuncio').onclick = () => document.getElementById('formAnuncio').style.display = 'none';
+function atualizarForum() { atualizarBotaoPublicarForum(); renderizarAnuncios(); }
+setInterval(atualizarForum, 500);
+document.getElementById('btnMostrarForum').onclick = () => { mostrarSecao('secaoForum'); atualizarBotaoPublicarForum(); renderizarAnuncios(); };
+
+// ==================== LOJA, ERVAS, TIMELINE, INVASORAS, PATROCINADORES ====================
+function renderizarLoja() {
+  let produtos = JSON.parse(localStorage.getItem('produtos'));
+  document.getElementById('catalogo').innerHTML = produtos.map(p => `<div class="produto"><h4>${p.nome}</h4><p>${p.desc}</p><strong>${p.preco}</strong><br><button class="btn" onclick="alert('Comprar: guardioesms@gmail.com')">Comprar</button></div>`).join('');
+  document.getElementById('listaProdutosAdmin').innerHTML = produtos.map(p => `<li>${p.nome} - ${p.preco} <button onclick="removerProduto(${p.id})">Remover</button></li>`).join('');
+}
+window.removerProduto = (id) => { let produtos = JSON.parse(localStorage.getItem('produtos')); produtos = produtos.filter(p => p.id !== id); salvarDados('produtos', produtos); renderizarLoja(); };
+document.getElementById('btnAdminLoja').onclick = () => { if (prompt("Senha admin:") === "guardiao2025") document.getElementById('adminProdutos').style.display = 'block'; else alert("Senha incorreta"); };
+document.getElementById('btnAddProduto').onclick = () => { let nome = document.getElementById('novoNome').value.trim(); let preco = document.getElementById('novoPreco').value.trim(); let desc = document.getElementById('novaDesc').value.trim(); if (!nome || !preco) return; let produtos = JSON.parse(localStorage.getItem('produtos')); let nid = produtos.length ? Math.max(...produtos.map(p=>p.id)) + 1 : 1; produtos.push({ id: nid, nome, preco, desc }); salvarDados('produtos', produtos); renderizarLoja(); };
+renderizarLoja();
+
+function renderErvasCarrossel() {
+  let ervas = JSON.parse(localStorage.getItem('ervas'));
+  document.getElementById('carrosselErvas').innerHTML = ervas.map(e => `<div class="planta-card" data-nome="${e.nome}"><h3>🌿 ${e.nome}</h3><p>${e.uso}</p></div>`).join('');
+  document.querySelectorAll('.planta-card').forEach(card => card.onclick = () => { let nome = card.getAttribute('data-nome'); let erva = ervas.find(e => e.nome === nome); document.getElementById('modalErvaNome').innerText = erva.nome; document.getElementById('modalErvaUso').innerText = erva.uso; document.getElementById('modalErvaSintomas').innerText = erva.sintomas; document.getElementById('modalErvaReceita').innerText = erva.receita; document.getElementById('modalErvaDetalhe').style.display = 'flex'; });
+}
+function renderErvasAdmin() { let ervas = JSON.parse(localStorage.getItem('ervas')); document.getElementById('listaErvasAdmin').innerHTML = ervas.map((e,i) => `<div><strong>${e.nome}</strong> - ${e.uso}<button onclick="removerErva(${i})">Remover</button></div>`).join(''); }
+window.removerErva = (idx) => { let ervas = JSON.parse(localStorage.getItem('ervas')); ervas.splice(idx,1); salvarDados('ervas', ervas); renderErvasAdmin(); renderErvasCarrossel(); };
+document.getElementById('btnAdminErvas').onclick = () => { if (prompt("Senha admin:") === "guardiao2025") { renderErvasAdmin(); document.getElementById('modalAdminErvas').style.display = 'flex'; } else alert("Senha incorreta"); };
+document.getElementById('btnAdicionarErva').onclick = () => { let nome = document.getElementById('novaErvaNome').value.trim(); let uso = document.getElementById('novaErvaUso').value.trim(); let sintomas = document.getElementById('novaErvaSintomas').value.trim(); let receita = document.getElementById('novaErvaReceita').value.trim(); if (!nome || !uso || !sintomas || !receita) return; let ervas = JSON.parse(localStorage.getItem('ervas')); ervas.push({ nome, uso, sintomas, receita }); salvarDados('ervas', ervas); renderErvasCarrossel(); document.getElementById('modalAdminErvas').style.display = 'none'; };
+document.getElementById('closeAdminErvas').onclick = () => document.getElementById('modalAdminErvas').style.display = 'none';
+document.getElementById('closeModalErva').onclick = () => document.getElementById('modalErvaDetalhe').style.display = 'none';
+renderErvasCarrossel();
+
+function renderTimeline() { let itens = JSON.parse(localStorage.getItem('timeline')); let html = ''; itens.forEach((item, idx) => { html += `<div class="timeline-item"><img src="${item.img}"><p>${item.texto}</p><button class="btn-outline btn" onclick="editarEvento(${idx})">✏️</button><button class="btn-danger btn" onclick="removerEvento(${idx})">🗑️</button></div>`; }); document.getElementById('timelineContainer').innerHTML = html; }
+window.editarEvento = (idx) => { let itens = JSON.parse(localStorage.getItem('timeline')); let novo = prompt("Novo texto:", itens[idx].texto); if (novo) { itens[idx].texto = novo; salvarDados('timeline', itens); renderTimeline(); } };
+window.removerEvento = (idx) => { let itens = JSON.parse(localStorage.getItem('timeline')); itens.splice(idx,1); salvarDados('timeline', itens); renderTimeline(); };
+document.getElementById('btnEditarTimelineAdmin').onclick = () => { let img = prompt("URL da imagem:"); let texto = prompt("Texto do evento:"); if (img && texto) { let itens = JSON.parse(localStorage.getItem('timeline')); itens.push({ img, texto }); salvarDados('timeline', itens); renderTimeline(); } };
+renderTimeline();
+
+let mapaInv; function inicializarMapaInv() { mapaInv = L.map('mapaInvasoras').setView([-22.2233, -54.8120], 13); L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(mapaInv); carregarInvasoras(); }
+function carregarInvasoras() { let inv = JSON.parse(localStorage.getItem('invasoras')); inv.forEach(i => L.marker([i.lat, i.lng]).bindPopup(`${i.especie}<br>${i.nome}`).addTo(mapaInv)); }
+function isDentroDourados(lat,lng) { return (lat >= -22.35 && lat <= -22.15 && lng >= -54.95 && lng <= -54.70); }
+document.getElementById('btnDenunciarInvasora').onclick = () => { navigator.geolocation.getCurrentPosition(pos => { let lat = pos.coords.latitude, lng = pos.coords.longitude; if (!isDentroDourados(lat,lng)) { document.getElementById('statusInvasora').innerHTML = "❌ Fora de Dourados"; return; } let especie = prompt("Espécie invasora:"); if (!especie) return; let nome = prompt("Seu nome:"); let inv = JSON.parse(localStorage.getItem('invasoras')); inv.push({ especie, nome, lat, lng, data: new Date().toISOString() }); salvarDados('invasoras', inv); L.marker([lat,lng]).bindPopup(`${especie}<br>${nome}`).addTo(mapaInv); document.getElementById('statusInvasora').innerHTML = "✅ Denúncia registrada!"; }, () => alert("Erro GPS")); };
+document.getElementById('btnRelatorioInvasoras').onclick = () => { let inv = JSON.parse(localStorage.getItem('invasoras')); let csv = "Especie,Nome,Lat,Lng,Data\n" + inv.map(i => `"${i.especie}","${i.nome}",${i.lat},${i.lng},"${i.data}"`).join("\n"); let blob = new Blob([csv], {type:'text/csv'}); let a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = "invasoras_dourados.csv"; a.click(); };
+inicializarMapaInv();
+
+function renderPatrocinadores() { let pats = JSON.parse(localStorage.getItem('patrocinadores')); let slider = document.getElementById('sliderPatrocinadores'); slider.innerHTML = [...pats, ...pats].map(p => `<img src="${p.logo}" alt="${p.nome}">`).join(''); }
+document.getElementById('btnEditarPatrocinadores').onclick = () => { if (prompt("Senha admin:") !== "guardiao2025") { alert("Senha incorreta"); return; } let pats = JSON.parse(localStorage.getItem('patrocinadores')); let html = '<div><h3>Editar Apoiadores</h3>'; pats.forEach((p,i) => { html += `<div><input id="patNome${i}" value="${p.nome}"><input id="patLogo${i}" value="${p.logo}"><button onclick="removerPat(${i})">Remover</button></div>`; }); html += `<button id="addPat">+ Adicionar</button><button id="savePat">Salvar</button><button id="closePat">Fechar</button></div>`; let modal = document.createElement('div'); modal.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:flex; justify-content:center; align-items:center;'; let content = document.createElement('div'); content.style.cssText = 'background:white; padding:20px; border-radius:30px;'; content.innerHTML = html; modal.appendChild(content); document.body.appendChild(modal); window.removerPat = (idx) => { let lista = JSON.parse(localStorage.getItem('patrocinadores')); lista.splice(idx,1); salvarDados('patrocinadores', lista); modal.remove(); document.getElementById('btnEditarPatrocinadores').click(); }; document.getElementById('addPat').onclick = () => { let lista = JSON.parse(localStorage.getItem('patrocinadores')); lista.push({ nome:"Novo", logo:"https://via.placeholder.com/150x70?text=Novo" }); salvarDados('patrocinadores', lista); modal.remove(); document.getElementById('btnEditarPatrocinadores').click(); }; document.getElementById('savePat').onclick = () => { let lista = JSON.parse(localStorage.getItem('patrocinadores')); for (let i=0; i<lista.length; i++) { lista[i].nome = document.getElementById(`patNome${i}`).value; lista[i].logo = document.getElementById(`patLogo${i}`).value; } salvarDados('patrocinadores', lista); renderPatrocinadores(); modal.remove(); }; document.getElementById('closePat').onclick = () => modal.remove(); }; renderPatrocinadores();
+
+// ==================== NAVEGAÇÃO ====================
+function mostrarSecao(id) { ['secaoMapa','secaoForum','secaoLoja','secaoErvas','secaoTimeline'].forEach(s => document.getElementById(s).style.display = 'none'); document.getElementById(id).style.display = 'block'; }
+document.getElementById('btnMostrarMapaMudas').onclick = () => { mostrarSecao('secaoMapa'); if(!mapaMudas) inicializarMapaMudas(); listarMudasTabela(); };
+document.getElementById('btnMostrarForum').onclick = () => mostrarSecao('secaoForum');
+document.getElementById('btnMostrarLoja').onclick = () => mostrarSecao('secaoLoja');
+document.getElementById('btnMostrarErvas').onclick = () => mostrarSecao('secaoErvas');
+document.getElementById('btnMostrarTimeline').onclick = () => mostrarSecao('secaoTimeline');
+document.getElementById('btnFecharTimeline').onclick = () => document.getElementById('secaoTimeline').style.display = 'none';
+document.getElementById('closeModalTexto').onclick = () => document.getElementById('modalEditarTexto').style.display = 'none';
+document.getElementById('salvarTextoInstitucional').onclick = () => { document.getElementById('missaoTexto').innerHTML = document.getElementById('textoInstitucionalEditavel').value; document.getElementById('modalEditarTexto').style.display = 'none'; salvarTextos(); };
+
+// INICIALIZAÇÃO
+inicializarMapaMudas();
+listarMudasTabela();
+renderEscolas();
+atualizarContadores();
+renderGaleria();
+atualizarBotaoPublicarForum();
+window.onclick = (e) => { if (e.target.classList && e.target.classList.contains('modal')) e.target.style.display = 'none'; };
+</script>
+</body>
+</html>
